@@ -17,3 +17,5 @@ AI assistance was used to plan and draft the initial app structure, interface, A
 ## Important limits
 
 The current retrieval method is keyword-based. It can miss paraphrases and should not be treated as a high-assurance document review tool. Scanned PDFs do not go through OCR. AI requests send only the retrieved excerpts plus the question to the configured provider; check that provider's current retention terms and your organization's policies before using confidential material.
+
+One concrete AI drafting error was caught during the strict TypeScript build: the initial PDF chunk inference allowed only numeric page numbers, while its fallback path used `null`. The compiler exposed the mismatch; the stored page type now explicitly allows `number | null`, retaining page references where the parser has them.
