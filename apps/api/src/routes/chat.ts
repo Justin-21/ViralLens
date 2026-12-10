@@ -1,0 +1,78 @@
+import { Router } from 'express'
+import { z } from 'zod'
+import { chunks, documents, ObjectId } from '../db.js'
+import { asAuthRequest, auth } from '../middleware/auth.js'
+import { answerFromDocuments } from '../services/rag.js'
+
+const router = Router()
+const bodySchema = z.object({
+  question: z.string().trim().min(2).max(2000),
+  documentIds: z
+    .array(z.string().regex(/^[a-f\d]{24}$/i))
+    .max(25)
+    .optional(),
+})
+
+router.post('/', auth, async (req, res, next) => {
+  try {
+    const parsed = bodySchema.safeParse(req.body)
+    if (!parsed.success)
+      return res
+        .status(400)
+        .json({ error: 'Write a question up to 2,000 characters.' })
+    const { userId } = asAuthRequest(req).auth
+    const ids = [
+      ...new Set((parsed.data.documentIds || []).map((id) => new ObjectId(id))),
+    ]
+    if (ids.length) {
+      const ownedCount = await documents.countDocuments({
+        _id: { $in: ids },
+        userId,
+      })
+      if (ownedCount !== ids.length) {
+        return res
+          .status(403)
+          .json({
+            error: 'One or more selected documents are not in your library.',
+          })
+      }
+    }
+    const documentFilter = ids.length
+      ? { _id: { $in: ids }, userId }
+      : { userId }
+    const ownedDocuments = await documents.find(documentFilter).toArray()
+    if (!ownedDocuments.length) {
+      return res
+        .status(400)
+        .json({
+          error: 'Upload a document first, then ask a question about it.',
+        })
+    }
+    const documentById = new Map(
+      ownedDocuments.map((document) => [document._id.toHexString(), document]),
+    )
+    const passageFilter = ids.length
+      ? { userId, documentId: { $in: ids } }
+      : { userId }
+    const passageRows = await chunks.find(passageFilter).toArray()
+    const passages = passageRows.flatMap((passage) => {
+      const document = documentById.get(passage.documentId.toHexString())
+      return document ? [{ ...passage, document }] : []
+    })
+    if (!passages.length)
+      return res
+        .status(400)
+        .json({ error: 'No indexed text was found for these documents.' })
+    return res.json(await answerFromDocuments(parsed.data.question, passages))
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message.startsWith('The AI service could not answer')
+    ) {
+      return res.status(502).json({ error: error.message })
+    }
+    return next(error)
+  }
+})
+
+export default router
