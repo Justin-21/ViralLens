@@ -2,15 +2,23 @@
   "name": "virallens",
   "version": "1.0.0",
   "private": true,
-  "workspaces": ["apps/web", "apps/api"],
+  "workspaces": [
+    "apps/web",
+    "apps/api"
+  ],
   "scripts": {
-    "dev": "concurrently -k -n api,web -c green,cyan \"npm:dev:api\" \"npm:dev:web\"",
+    "dev": "node scripts/dev.mjs",
     "dev:api": "npm --workspace apps/api run dev",
     "dev:web": "npm --workspace apps/web run dev",
     "build": "npm --workspace apps/api run build && npm --workspace apps/web run build",
     "start": "concurrently -k -n api,web -c green,cyan \"npm:serve:api\" \"npm:serve:web\"",
     "serve:api": "npm --workspace apps/api run start",
-    "serve:web": "npm --workspace apps/web run start"
+    "serve:web": "npm --workspace apps/web run start",
+    "db:up": "docker compose up -d --wait mongodb",
+    "db:down": "docker compose stop mongodb"
   },
-  "devDependencies": {"concurrently":"^9.2.1"}
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "dotenv": "^16.4.7"
+  }
 }

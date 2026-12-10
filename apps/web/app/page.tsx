@@ -326,6 +326,7 @@ function App() {
       .catch(() => undefined)
   }
   function logout() {
+    void api('/api/auth/logout', token, { method: 'POST' }).catch(() => undefined)
     localStorage.removeItem('virallens-token')
     setToken('')
     setUser(null)

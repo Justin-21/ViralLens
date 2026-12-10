@@ -5,8 +5,6 @@ apps/*/dist/
 .env
 .env.*
 !.env.example
-data/*
-!data/.gitkeep
 uploads/*
 !uploads/.gitkeep
 *.log
