@@ -47,5 +47,6 @@ To make a production build, run `npm run build`, then `npm start`. Set `NODE_ENV
 - `apps/api` — Express API, authentication, parsing, retrieval, and generation.
 - `data/virallens.sqlite` — generated account, document metadata, and extracted passage store.
 - `uploads/` — generated private originals (not served by the frontend).
+- `examples/fictional-workplace-guide.txt` — a clearly labeled demo document for a first local run.
 - `AI_SETUP.md` — AI configuration and development assistance notes.
 - `DEMO_SCRIPT.md` — short walkthrough plan and voiceover.
