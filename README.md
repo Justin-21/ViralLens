@@ -27,7 +27,7 @@ The API connects through MongoDB's official Node.js driver and creates these col
 - **`users`** stores normalized email, display name, bcrypt password hash, account status, and timestamps. A unique index prevents duplicate emails regardless of case.
 - **`auth_sessions`** stores a SHA-256 hash of a random session token, owner, expiry, revocation time, and last use. The raw token is returned only at sign-in. Each protected request checks that the session is unexpired and not revoked, and that its user account is active. A TTL index cleans expired sessions in the background; the API still checks expiry itself.
 - **`documents`** stores metadata and the owning user ID.
-- **`chunks`** stores extracted passages with both owner and document IDs, page number when available, and text.
+- **`chunks`** stores extracted passages with owner and document IDs, page number when available, text, and (when enabled) a 1,536-dimensional embedding vector and model version. The API requests a MongoDB Vector Search index with owner/document prefilters at startup.
 
 Document list, chat, upload, and deletion queries all include the authenticated owner ID. Selecting a document owned by another account is rejected. Original files remain in the private `uploads/` directory; they are not served as static web files. MongoDB owns account credentials, session state, document metadata, and the indexed passage text.
 
@@ -35,17 +35,26 @@ Document list, chat, upload, and deletion queries all include the authenticated 
 
 - Create an account and sign in. Passwords are hashed with bcrypt; sessions are stored and revocable in MongoDB.
 - Upload PDF, DOCX, TXT, and Markdown files (20 MB each; up to 25 per account). PDF pages are indexed separately so answers can point to page numbers. DOCX/TXT/MD passages are cited by document and excerpt.
-- Ask across the whole library or choose specific files. The API ranks passages locally and returns excerpts as evidence.
-- With `OPENAI_API_KEY`, the top passages are sent to the Responses API for a concise answer with bracket citations. Without it, the app returns the strongest matching passages locally. Only retrieved excerpts are sent to the configured provider.
+- Ask across the whole library or choose specific files. With `OPENROUTER_API_KEY`, passages and questions use OpenAI-compatible embeddings at 1,536 dimensions; MongoDB Atlas Vector Search retrieves semantic matches, which are fused with lexical matches using reciprocal-rank fusion. Results remain filtered to the authenticated owner and selected documents.
+- Retrieved excerpts are sent to the pinned Meta Muse Ember 1.1 free model on OpenRouter for a cited answer. Google providers are explicitly excluded. Without a provider key, chat uses conservative lexical extractive answers. When Atlas Vector Search is unavailable, stored compatible vectors are ranked locally by cosine similarity (no re-embedding required). If no vectors exist, lexical retrieval remains available. Embedding failures do not block uploads. OpenRouter embeddings are billed by input token; the free chat model has provider rate limits.
+- Existing passages are not embedded automatically. After configuring a provider key and enabling the vector index, run `npm run embeddings:backfill --workspace apps/api` to add vectors to passages already in MongoDB. This sends those passage texts to the configured embeddings provider and may incur usage charges.
 - Delete a document to remove its metadata, indexed passages, and original file. The account deletion endpoint revokes sessions and removes the account's documents and extracted text.
 
 ## Decisions and trade-offs
 
-- **Retrieval before generation:** local lexical ranking makes the product usable without an API key. It can miss paraphrases; evaluate retrieval against a broader set before adding embeddings.
-- **Grounded answers:** each answer includes filename, page when available, and excerpt. Verify consequential answers against the source document.
+- **Hybrid retrieval:** Corpus-aware typo correction (including adjacent transposition), BM25 lexical ranking, and semantic candidates are fused. Stored-vector cosine ranking also runs on regular local MongoDB. Candidate ranking is not proof of support; the answer must be validated against the selected documents.
+- **Grounded answers:** The model returns short verbatim evidence, not unsupported prose. Exact excerpts and citation indices are checked before display. Direct definitions, explicit FAQ entries and some factual questions work locally. A failed generation retries once with smaller context; an initial no-support response can retry with more candidates. Unverified answers never inherit arbitrary citations.
 - **Private-by-account:** each protected request verifies a database session and active account. Data lookups are scoped to that user. This is a local MVP, not a security-reviewed multi-tenant cloud service.
 - **Text PDFs only:** scanned/image-only PDFs need OCR, which is surfaced as an explicit limitation.
 - **Simple infrastructure:** MongoDB stores the user and document data; uploaded originals use private local disk. Cloud object storage, file encryption, email verification, password recovery, malware scanning, and audit logs are not included.
+
+## Demo and offline regression tests
+
+- Open the app with an empty library and choose **Try a fictional sample document**. This uploads the bundled fictional workplace guide through the normal ingestion route; no special-case answers are injected. If a provider is configured, uploading embeds the sample and asking questions can call that provider.
+- Try the suggested notice-period and carryover questions, inspect their citations, then ask the unsupported CEO salary question. See `DEMO_SCRIPT.md` for a complete walkthrough.
+- Run `npm test` for mocked-provider and local retrieval regressions. Optionally include the real LLD guide: `RAG_TEST_PDF="/path/to/LLD Interview Study Guide.pdf" npm test`.
+- The LLD guide supports Singleton (page 4) and the Strategy question (page 3), but does not define scalability.
+- Run `npm run build` for the API and web production builds. If Turbopack cannot create a local worker port in a restricted environment, `npm --workspace apps/web run build -- --webpack` is an alternative.
 
 ## Biggest risks
 
@@ -57,7 +66,9 @@ Document list, chat, upload, and deletion queries all include the authenticated 
 
 - `apps/web` — Next.js app and interface.
 - `apps/api` — Express API, MongoDB connection, authentication, parsing, retrieval, and generation.
-- `apps/api/src/db.ts` — MongoDB connection, collection types, and index creation.
+- `apps/api/src/db.ts` — MongoDB connection, collection types, and standard/vector index creation.
+- `apps/api/src/services/embeddings.ts` — OpenRouter and OpenAI embedding requests.
+- `apps/api/src/services/rag.ts` — vector retrieval, lexical retrieval, fusion, and answer generation.
 - `docker-compose.yml` — persistent local MongoDB service.
 - `uploads/` — generated private originals (not served by the frontend).
 - `examples/fictional-workplace-guide.txt` — a clearly labeled demo document.

@@ -48,7 +48,19 @@ app.use("/api/account", accountRouter);
 app.get("/api/health", async (_req, res) => {
   try {
     await mongoDb.command({ ping: 1 });
-    return res.json({ ok: true, service: "virallens-api", database: "connected" });
+    const ai = process.env.OPENROUTER_API_KEY
+      ? { provider: "OpenRouter", model: process.env.OPENROUTER_CHAT_MODEL || "meta/muse-ember-1.1:free" }
+      : process.env.OPENAI_API_KEY
+        ? { provider: "OpenAI", model: process.env.OPENAI_MODEL || "gpt-6-luna" }
+        : null;
+    const embeddings = process.env.OPENROUTER_API_KEY || process.env.OPENAI_API_KEY;
+    return res.json({
+      ok: true,
+      service: "virallens-api",
+      database: "connected",
+      ai,
+      embeddingsConfigured: Boolean(embeddings),
+    });
   } catch {
     return res.status(503).json({ ok: false, service: "virallens-api", database: "unavailable" });
   }

@@ -7,6 +7,7 @@ import { chunks, documents, ObjectId, users, type StoredChunk, type StoredDocume
 import { uploadDir } from "../config.js";
 import { asAuthRequest, auth } from "../middleware/auth.js";
 import { extractDocument } from "../services/document-ingestion.js";
+import { embedTexts, getEmbeddingModel } from "../services/embeddings.js";
 
 const router = Router();
 const allowedExt = new Set([".pdf", ".docx", ".txt", ".md"]);
@@ -75,6 +76,12 @@ router.post(
       if (extracted.chunks.length > 1500) {
         return res.status(413).json({ error: "This document is too long to index (maximum 1,500 text sections)." });
       }
+      let embeddings: number[][] | null = null;
+      try {
+        embeddings = await embedTexts(extracted.chunks.map((chunk) => chunk.content));
+      } catch {
+        console.warn("Passage embeddings were skipped for this upload; keyword retrieval remains available.");
+      }
       const name = path.basename(file.originalname).replace(/[\u0000-\u001f]/g, "_").slice(0, 200);
       const ext = path.extname(name).toLowerCase();
       const documentId = new ObjectId();
@@ -94,13 +101,17 @@ router.post(
       };
       await writeFile(path.join(uploadDir, storageKey), file.buffer, { flag: "wx", mode: 0o600 });
       await documents.insertOne(record);
-      const passageRecords: StoredChunk[] = extracted.chunks.map((chunk) => ({
-        _id: new ObjectId(),
-        documentId,
-        userId,
-        pageNumber: chunk.pageNumber,
-        content: chunk.content,
-      }));
+      const passageRecords: StoredChunk[] = extracted.chunks.map((chunk, index) => {
+        const embedding = embeddings?.[index];
+        return {
+          _id: new ObjectId(),
+          documentId,
+          userId,
+          pageNumber: chunk.pageNumber,
+          content: chunk.content,
+          ...(embedding ? { embedding, embeddingModel: getEmbeddingModel() } : {}),
+        };
+      });
       try {
         await chunks.insertMany(passageRecords, { ordered: true });
       } catch (error) {

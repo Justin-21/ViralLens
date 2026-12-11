@@ -8,12 +8,12 @@ function splitChunks(text: string, max = 1050, overlap = 140) {
   const result: string[] = [];
   let current = "";
   for (const paragraph of paragraphs) {
-    const pieces = paragraph.match(/.{1,850}(?:\s|$)|\S+/g) || [paragraph];
+    const pieces = paragraph.match(/[^\n]{1,850}(?:\s|$)|\S{1,850}/g) || [paragraph];
     for (const piece of pieces) {
       const next = current ? `${current}\n${piece}` : piece;
       if (next.length > max && current) {
         result.push(current.trim());
-        current = `${current.slice(-overlap)} ${piece}`;
+        current = `${current.slice(-overlap).replace(/^\S*\s+/, "")}\n${piece}`;
       } else current = next;
     }
   }

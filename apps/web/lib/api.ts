@@ -22,6 +22,8 @@ export type Message = {
   content: string
   sources?: Source[]
   mode?: string
+  model?: string
+  fallbackReason?: 'no_relevant_passages' | 'model_not_configured' | 'model_unavailable' | 'citations_unverified'
 }
 export async function api<T>(
   endpoint: string,

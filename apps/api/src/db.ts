@@ -65,12 +65,15 @@ export interface StoredChunk extends Document {
   userId: ObjectId;
   pageNumber: number | null;
   content: string;
+  embedding?: number[];
+  embeddingModel?: string;
 }
 
 export const users: Collection<UserRecord> = mongoDb.collection("users");
 export const sessions: Collection<SessionRecord> = mongoDb.collection("auth_sessions");
 export const documents: Collection<StoredDocument> = mongoDb.collection("documents");
 export const chunks: Collection<StoredChunk> = mongoDb.collection("chunks");
+export const VECTOR_SEARCH_INDEX = "virallens_chunks_vector_v2";
 
 await Promise.all([
   users.createIndex({ emailNormalized: 1 }, { unique: true, name: "users_email_unique" }),
@@ -80,5 +83,26 @@ await Promise.all([
   documents.createIndex({ userId: 1, createdAt: -1 }, { name: "documents_by_owner" }),
   chunks.createIndex({ userId: 1, documentId: 1 }, { name: "chunks_by_owner_and_document" }),
 ]);
+
+try {
+  const indexes = await chunks.listSearchIndexes().toArray();
+  if (!indexes.some((index) => index.name === VECTOR_SEARCH_INDEX)) {
+    await chunks.createSearchIndex({
+      name: VECTOR_SEARCH_INDEX,
+      type: "vectorSearch",
+      definition: {
+        fields: [
+          { type: "vector", path: "embedding", numDimensions: 1536, similarity: "cosine" },
+          { type: "filter", path: "userId" },
+          { type: "filter", path: "documentId" },
+          { type: "filter", path: "embeddingModel" },
+        ],
+      },
+    });
+    console.info("Requested MongoDB Vector Search index creation.");
+  }
+} catch {
+  console.warn("MongoDB Vector Search index is unavailable; chat will use keyword retrieval until it is ready.");
+}
 
 export { ObjectId };

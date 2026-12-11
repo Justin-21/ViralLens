@@ -10,6 +10,7 @@
     "dev": "node scripts/dev.mjs",
     "dev:api": "npm --workspace apps/api run dev",
     "dev:web": "npm --workspace apps/web run dev",
+    "test": "node --import tsx --test apps/api/test/*.test.ts",
     "build": "npm --workspace apps/api run build && npm --workspace apps/web run build",
     "start": "concurrently -k -n api,web -c green,cyan \"npm:serve:api\" \"npm:serve:web\"",
     "serve:api": "npm --workspace apps/api run start",

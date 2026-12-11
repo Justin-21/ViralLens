@@ -9,6 +9,7 @@ const bodySchema = z.object({
   question: z.string().trim().min(2).max(2000),
   documentIds: z
     .array(z.string().regex(/^[a-f\d]{24}$/i))
+    .min(1)
     .max(25)
     .optional(),
 })
@@ -22,8 +23,8 @@ router.post('/', auth, async (req, res, next) => {
         .json({ error: 'Write a question up to 2,000 characters.' })
     const { userId } = asAuthRequest(req).auth
     const ids = [
-      ...new Set((parsed.data.documentIds || []).map((id) => new ObjectId(id))),
-    ]
+      ...new Set((parsed.data.documentIds || []).map((id) => id.toLowerCase())),
+    ].map(id => new ObjectId(id))
     if (ids.length) {
       const ownedCount = await documents.countDocuments({
         _id: { $in: ids },
