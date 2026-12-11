@@ -54,6 +54,8 @@ export interface StoredDocument extends Document {
   mimeType: string;
   size: number;
   storageKey: string;
+  revision?: string;
+  updatedAt?: Date;
   pageCount: number | null;
   chunkCount: number;
   createdAt: Date;
@@ -65,6 +67,7 @@ export interface StoredChunk extends Document {
   userId: ObjectId;
   pageNumber: number | null;
   content: string;
+  revision?: string;
   embedding?: number[];
   embeddingModel?: string;
 }
@@ -81,7 +84,10 @@ await Promise.all([
   sessions.createIndex({ userId: 1, revokedAt: 1 }, { name: "sessions_by_user" }),
   sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name: "sessions_expire_at" }),
   documents.createIndex({ userId: 1, createdAt: -1 }, { name: "documents_by_owner" }),
+  // Legacy documents may share names. Enforce uniqueness for new revisions.
+  documents.createIndex({ userId: 1, name: 1 }, { unique: true, partialFilterExpression: { revision: { $type: "string" } }, name: "documents_unique_active_name" }),
   chunks.createIndex({ userId: 1, documentId: 1 }, { name: "chunks_by_owner_and_document" }),
+  chunks.createIndex({ userId: 1, documentId: 1, revision: 1 }, { name: "chunks_by_active_revision" }),
 ]);
 
 try {

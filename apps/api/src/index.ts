@@ -14,7 +14,9 @@ import { embeddingsEnabled } from "./services/embeddings.js";
 await mkdir(uploadDir, { recursive: true });
 
 const app = express();
-const PORT = Number(process.env.API_PORT || 4000);
+const PORT = Number(process.env.PORT || process.env.API_PORT || 4000);
+// Render terminates HTTPS in its trusted edge proxy. Trust exactly one hop.
+if (process.env.RENDER === "true" || process.env.TRUST_PROXY === "1") app.set("trust proxy", 1);
 const allowedOrigins = (process.env.WEB_ORIGIN || "http://localhost:3000")
   .split(",")
   .map((origin) => origin.trim());
@@ -43,7 +45,7 @@ app.use(
   }),
   chatRouter,
 );
-app.use("/api/documents", documentsRouter);
+app.use("/api/documents", rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: "draft-8", legacyHeaders: false }), documentsRouter);
 app.use("/api/account", accountRouter);
 
 app.get("/api/health", async (_req, res) => {
@@ -58,6 +60,7 @@ app.get("/api/health", async (_req, res) => {
       ok: true,
       service: "virallens-api",
       database: "connected",
+      revision: process.env.RENDER_GIT_COMMIT || null,
       ai,
       embeddingsConfigured: embeddingsEnabled(),
     });
@@ -73,7 +76,7 @@ app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
     });
   }
   const message = error instanceof Error ? error.message : "Unexpected server error.";
-  console.error("API error:", message);
+  console.error("API error:", error instanceof Error ? error.name : "unknown");
   return res.status(500).json({
     error: message.startsWith("Upload a PDF") ? message : "Something went wrong. Please try again.",
   });

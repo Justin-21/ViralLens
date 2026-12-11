@@ -305,3 +305,60 @@ test('free chat configuration disables embedding requests even with a configured
     else process.env.OPENROUTER_API_KEY = previousKey
   }
 })
+
+test('offline explicit locations, durations, targets and amounts remain grounded', async () => {
+  const corpus = [
+    passage('Northstar is a fictional software company. The headquarters is in Pune. The satellite office is in Bengaluru.', 1),
+    passage('A standard web session expires after 8 hours. An administrative session expires after 30 minutes of inactivity.', 6),
+    passage('The P1 first-response target is 30 minutes. The P2 target is 4 business hours.', 8),
+    passage('New full-time employees receive a one-time home office equipment allowance of INR 12,000. Eligible employees may claim up to INR 750 per month for home internet.', 10),
+  ]
+  for (const [q, page, expected] of [
+    ['Where is the company headquarters?', 1, /Pune/],
+    ['When does a standard session expire?', 6, /8 hours/],
+    ['What is the P1 response time?', 8, /30 minutes/],
+    ['What is the equipment allowance?', 10, /INR 12,000/],
+  ] as const) {
+    const result = await answerFromDocuments(q, corpus, offline)
+    assert.equal(result.sources[0]?.page, page, q)
+    assert.match(result.answer, expected, q)
+  }
+  const unsupported = await answerFromDocuments('What is the equipment allowance for interns?', corpus, offline)
+  assert.equal(unsupported.sources.length, 0)
+})
+
+test('annual leave allowance survives provider refusal, with multiple selected documents', async () => {
+  const handbook = { ...document, _id: new ObjectId(), name: 'Northstar Handbook.pdf', pageCount: 10 }
+  const leave = { ...passage('Northstar. Annual leave The annual paid leave allowance is 24 working days per calendar year. Employees receive 12 sick leave days separately. Employees may carry over up to 6 unused annual leave days into the following calendar year.', 2), document: handbook, documentId: handbook._id }
+  const q = 'How many annual leave days are allowed?'
+  const result = await answerFromDocuments(q, [...rows, leave], { provider, semantic: async () => [], fetch: async () => completion('NO_SUPPORT') })
+  assert.equal(result.sources[0]?.documentId, handbook._id.toHexString())
+  assert.equal(result.sources[0]?.page, 2)
+  assert.match(result.answer, /24 working days/)
+  const missing = await answerFromDocuments(q, [passage('Employees may carry over up to 6 unused annual leave days into the following calendar year.', 1)], offline)
+  assert.equal(missing.sources.length, 0)
+})
+
+test('actual Northstar PDF: full pages and factual coverage', { skip: !process.env.RAG_TEST_HANDBOOK }, async () => {
+  const extracted = await extractDocument({ originalname: 'handbook.pdf', buffer: await readFile(process.env.RAG_TEST_HANDBOOK!) } as Express.Multer.File)
+  assert.equal(extracted.pageCount, 10)
+  assert.deepEqual([...new Set(extracted.chunks.map(c => c.pageNumber))], [1,2,3,4,5,6,7,8,9,10])
+  const actual = extracted.chunks.map(c => passage(c.content, c.pageNumber!))
+  for (const [q, page, expected] of [
+    ['Where is the company headquarters?', 1, /Pune/],
+    ['How many annual leave days are allowed?', 2, /24 working days/],
+    ['What is the hotel reimbursement limit?', 3, /INR 4,500/],
+    ['How much does the Team plan cost?', 4, /INR 1,499/],
+    ['What is scalibility?', 5, /increasing workload/],
+    ['When does a standard session expire?', 6, /8 hours/],
+    ['When do production database backups run?', 7, /02:00 UTC/],
+    ['What is the P1 response time?', 8, /30 minutes/],
+    ['When is Project Beacon public beta?', 9, /January 20, 2027/],
+    ['What is the equipment allowance?', 10, /INR 12,000/],
+  ] as const) {
+    const r = await answerFromDocuments(q, actual, offline)
+    assert.equal(r.sources[0]?.page, page, q)
+    assert.match(r.answer, expected, q)
+  }
+  assert.equal((await answerFromDocuments('What is the CEO salary?', actual, offline)).sources.length, 0)
+})

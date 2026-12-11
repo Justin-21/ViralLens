@@ -24,24 +24,27 @@ function splitChunks(text: string, max = 1050, overlap = 140) {
 export async function extractDocument(file: Express.Multer.File) {
   const ext = file.originalname.toLowerCase().split(".").pop();
   if (ext === "pdf") {
-    const pages: string[] = [];
-    const parsed = await pdf(file.buffer, {
-      pagerender: async (page: { getTextContent: (options?: object) => Promise<{ items: Array<{ str?: string; hasEOL?: boolean }> }> }) => {
+    const pages = new Map<number, string>();
+    // pdf-parse's bundled PDF.js expects Uint8Array semantics. Node Buffers
+    // override slice/constructor behavior and can produce parse errors.
+    const bytes = Uint8Array.from(file.buffer) as unknown as Buffer;
+    const parsed = await pdf(bytes, {
+      pagerender: async (page: { pageNumber: number; getTextContent: (options?: object) => Promise<{ items: Array<{ str?: string; hasEOL?: boolean }> }> }) => {
         const text = (await page.getTextContent({ normalizeWhitespace: true })).items
           .map((item) => `${item.str || ""}${item.hasEOL ? "\n" : " "}`)
           .join("")
           .replace(/\s+\n/g, "\n")
           .trim();
-        pages.push(text);
+        pages.set(page.pageNumber, text);
         return text;
       },
     });
-    const chunks: Array<{ content: string; pageNumber: number | null }> = pages.flatMap((text, index) =>
-      splitChunks(text).map((content) => ({ content, pageNumber: index + 1 })),
-    );
-    if (!chunks.length && parsed.text.trim()) {
-      chunks.push(...splitChunks(parsed.text).map((content) => ({ content, pageNumber: null })));
-    }
+    // pdf-parse swallows individual page failures. Reject partial parsing
+    // rather than silently shift page numbers or publish an incomplete index.
+    if (pages.size !== parsed.numpages) throw new Error("Some PDF pages could not be read.");
+    const chunks: Array<{ content: string; pageNumber: number | null }> = [...pages.entries()]
+      .sort(([a], [b]) => a - b)
+      .flatMap(([pageNumber, text]) => splitChunks(text).map((content) => ({ content, pageNumber })));
     return { chunks, pageCount: parsed.numpages };
   }
   if (ext === "docx") {

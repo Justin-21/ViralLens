@@ -234,16 +234,36 @@ function localEvidence(question: string, passage: Passage): string | undefined {
 function localFact(question: string, content: string): string | undefined {
   const temporal = /^when\b/i.test(question)
   const quantity = /^how (?:many|much|long)\b/i.test(question)
-  if (!temporal && !quantity) return
-  const anchors = terms(question).filter(w => !['many','much','long'].includes(w)).map(stem)
+  const attribute = /^what (?:is|are)\b/i.test(question) && /\b(?:allowance|limit|target|response time|retention period|duration)\b/i.test(question)
+  const location = /^where (?:is|are)\b/i.test(question)
+  if (!temporal && !quantity && !attribute && !location) return
+  let anchors = terms(question).filter(w => !['many','much','long'].includes(w)).map(stem)
+  // "company headquarters" refers to the headquarters in the chosen company
+  // document, but do not discard other geographic or organizational qualifiers.
+  if (location && anchors.join(' ') === 'company headquarter' && terms(content).includes('company')) anchors = ['headquarter']
+  // A milestone sentence may inherit its subject from an explicit project
+  // heading. Only use that context if exactly one named project occurs.
+  const namedProject = temporal ? /\bProject\s+([A-Z][a-zA-Z0-9-]+)\b/.exec(question) : null
+  if (namedProject) {
+    const names = new Set([...content.matchAll(/\bProject\s+([A-Z][a-zA-Z0-9-]+)\b/g)].map(m => m[1]!.toLowerCase()))
+    if (names.size === 1 && names.has(namedProject[1]!.toLowerCase())) {
+      const remaining = anchors.filter(w => w !== 'project' && w !== stem(namedProject[1]!.toLowerCase()))
+      if (remaining.length >= 2) anchors = remaining
+    }
+  }
+  const responseTarget = attribute && /\bresponse time\b/i.test(question)
+  if (responseTarget) anchors = anchors.filter(w => w !== 'time')
   if (!anchors.length) return
   const matches = content.match(/[^.!?\n]+(?:[.!?](?=\s|$)|$)/g) || []
+  const quantityValue = /\b(?:\d+(?:[,.]\d+)*|one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty)\s+(?:working |business |calendar )?(?:days?|hours?|minutes?|seconds?|months?|years?|users?|gb|tb|percent|lakh)\b|\b(?:INR|USD|EUR)\s+\d/i
   const supported = matches.map(s => s.trim()).filter(sentence => {
     if (sentence.endsWith('?') || /^Q:/i.test(sentence)) return false
     const words = new Set(terms(sentence).map(stem))
-    return sentence.length <= 420 && anchors.every(w => words.has(w)) &&
-      (temporal ? /\b(?:\d{1,2}:\d{2}|every (?:night|day|week|month)|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december)\b/i.test(sentence)
-        : /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty)\b/i.test(sentence))
+    if (sentence.length > 420 || !anchors.every(w => words.has(w))) return false
+    if (location) return /\b(?:is|are|located|based)\s+(?:in|at)\s+[^.!?]+/i.test(sentence)
+    if (temporal) return /\b(?:\d{1,2}:\d{2}|every (?:night|day|week|month)|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december)\b/i.test(sentence) || /\b(?:after|within|in)\s+\d+\s+(?:business |calendar )?(?:minutes?|hours?|days?|months?|years?)\b/i.test(sentence)
+    if (attribute) return quantityValue.test(sentence) && (!responseTarget || /\b(?:target|within|time)\b/i.test(sentence))
+    return quantityValue.test(sentence) || /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty)\b/i.test(sentence)
   })
   if (supported.length !== 1) return
   const sentence = supported[0]!

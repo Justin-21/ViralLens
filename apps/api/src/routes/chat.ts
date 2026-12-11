@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { chunks, documents, ObjectId } from '../db.js'
 import { asAuthRequest, auth } from '../middleware/auth.js'
 import { answerFromDocuments } from '../services/rag.js'
+import { activeRevisionFilter, isActiveChunk, revisionsUnchanged } from '../services/document-revisions.js'
 
 const router = Router()
 const bodySchema = z.object({
@@ -52,19 +53,20 @@ router.post('/', auth, async (req, res, next) => {
     const documentById = new Map(
       ownedDocuments.map((document) => [document._id.toHexString(), document]),
     )
-    const passageFilter = ids.length
-      ? { userId, documentId: { $in: ids } }
-      : { userId }
+    const passageFilter = { userId, $or: activeRevisionFilter(ownedDocuments) }
     const passageRows = await chunks.find(passageFilter).toArray()
     const passages = passageRows.flatMap((passage) => {
       const document = documentById.get(passage.documentId.toHexString())
-      return document ? [{ ...passage, document }] : []
+      return document && isActiveChunk(passage, document) ? [{ ...passage, document }] : []
     })
     if (!passages.length)
       return res
         .status(400)
         .json({ error: 'No indexed text was found for these documents.' })
-    return res.json(await answerFromDocuments(parsed.data.question, passages))
+    const result = await answerFromDocuments(parsed.data.question, passages)
+    const current = await documents.find({ userId, _id: { $in: ownedDocuments.map(d => d._id) } }, { projection: { _id: 1, revision: 1 } }).toArray()
+    if (!revisionsUnchanged(ownedDocuments, current)) return res.status(409).json({ error: 'A selected document changed during the request. Ask again to use the latest version.' })
+    return res.json(result)
   } catch (error) {
     if (
       error instanceof Error &&

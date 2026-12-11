@@ -10,3 +10,7 @@ uploads/*
 *.log
 .DS_Store
 .vercel
+
+# Keep new Markdown notes and recording scripts local.
+*.md
+!README.md

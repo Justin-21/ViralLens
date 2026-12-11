@@ -13,6 +13,8 @@ export type DocumentItem = {
   page_count: number | null
   chunk_count: number
   created_at: string
+  updated_at?: string
+  revision?: string
 }
 export type Source = {
   id: string
@@ -30,6 +32,9 @@ export type Message = {
   model?: string
   fallbackReason?: 'no_relevant_passages' | 'model_not_configured' | 'model_unavailable' | 'citations_unverified'
 }
+export class ApiError extends Error {
+  constructor(message: string, public readonly status: number) { super(message); this.name = 'ApiError' }
+}
 export async function api<T>(
   endpoint: string,
   token?: string,
@@ -40,9 +45,10 @@ export async function api<T>(
   if (options.body && !(options.body instanceof FormData))
     headers.set('Content-Type', 'application/json')
   const response = await fetch(`${API}${endpoint}`, { ...options, headers })
-  const data = await response.json().catch(() => ({}))
+  const data = await response.json().catch(() => null)
   if (!response.ok)
-    throw new Error(data.error || `Request failed (${response.status})`)
+    throw new ApiError(typeof data?.error === 'string' ? data.error : `Request failed (${response.status})`, response.status)
+  if (data === null || typeof data !== 'object') throw new ApiError('The server returned an unexpected response. Please retry.', 502)
   return data as T
 }
 export function formatSize(size: number) {

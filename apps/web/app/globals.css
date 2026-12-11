@@ -253,3 +253,10 @@ button svg { flex-shrink: 0; }
 }
 @media (max-width: 365px) { .ai-status { display: none; }.library-heading .button { gap: 5px; }.library-heading .button svg { width: 14px; }.doc-name > span { line-height: 1.3; }.composer-caption { font-size: 9px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+
+.replace-doc:hover:not(:disabled) { color: var(--forest); background: var(--mint); }
+.loading-screen > p { max-width: min(420px, 90vw); text-align: center; line-height: 1.6; }
+@media (max-width: 460px) {
+  .replace-doc { width: 29px; }
+  .replace-doc svg { width: 16px; }
+}

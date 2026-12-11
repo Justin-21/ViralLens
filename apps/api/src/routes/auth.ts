@@ -14,7 +14,7 @@ const SESSION_TTL_MS = SESSION_TTL_DAYS * 24 * 60 * 60 * 1000;
 const registerSchema = z.object({
   name: z.string().trim().min(2).max(70),
   email: z.string().trim().email().max(254),
-  password: z.string().min(10).max(128),
+  password: z.string().min(10).max(128).refine(value => Buffer.byteLength(value, "utf8") <= 72, "Password must be 72 UTF-8 bytes or fewer."),
 });
 const loginSchema = z.object({
   email: z.string().trim().email().max(254),
@@ -133,7 +133,7 @@ accountRouter.delete("/", auth, async (req, res, next) => {
     await chunks.deleteMany({ userId });
     await documents.deleteMany({ userId });
     await Promise.all(ownedDocuments.map((document) =>
-      unlink(path.join(uploadDir, path.basename(document.storageKey))).catch(() => undefined),
+      document.storageKey ? unlink(path.join(uploadDir, path.basename(document.storageKey))).catch(() => undefined) : Promise.resolve(),
     ));
     await users.deleteOne({ _id: userId });
     return res.json({ ok: true });
