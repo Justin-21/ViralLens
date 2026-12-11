@@ -20,6 +20,16 @@ A private document workspace for asking plain-language questions and seeing the 
 
 For a production build, run `npm run build`, then `npm start` with a reachable MongoDB deployment and the appropriate `WEB_ORIGIN`. The included Compose service binds MongoDB to `127.0.0.1` for local development and has no database user configured. Use database authentication, TLS, network restrictions, managed secrets, backups, and durable private file storage before deployment.
 
+## Hosted frontend (Vercel)
+
+Deploy `apps/web` as a Next.js project. In Vercel, set the public build-time variable:
+
+```env
+NEXT_PUBLIC_API_URL=https://virallens-585z.onrender.com
+```
+
+The deployed Render API is also the production default. Development uses `http://localhost:4000` unless overridden. For a local production build, set `NEXT_PUBLIC_API_URL=http://localhost:4000` before building the web app. Set the Render API's `WEB_ORIGIN` to the final Vercel frontend origin (or a comma-separated list including the local origin). Do not append `/api/health` to the API base URL.
+
 ## MongoDB data model and access control
 
 The API connects through MongoDB's official Node.js driver and creates these collections and indexes at startup:

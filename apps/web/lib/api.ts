@@ -1,4 +1,9 @@
-export const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'
+// Vercel production uses the deployed API; local development stays local.
+const defaultApi = process.env.NODE_ENV === 'production'
+  ? 'https://virallens-585z.onrender.com'
+  : 'http://localhost:4000'
+
+export const API = (process.env.NEXT_PUBLIC_API_URL?.trim() || defaultApi).replace(/\/+$/, '')
 export type User = { id: string; name: string; email: string }
 export type DocumentItem = {
   id: string
