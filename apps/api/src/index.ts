@@ -9,6 +9,7 @@ import { uploadDir } from "./config.js";
 import authRouter, { accountRouter } from "./routes/auth.js";
 import chatRouter from "./routes/chat.js";
 import documentsRouter from "./routes/documents.js";
+import { embeddingsEnabled } from "./services/embeddings.js";
 
 await mkdir(uploadDir, { recursive: true });
 
@@ -53,13 +54,12 @@ app.get("/api/health", async (_req, res) => {
       : process.env.OPENAI_API_KEY
         ? { provider: "OpenAI", model: process.env.OPENAI_MODEL || "gpt-6-luna" }
         : null;
-    const embeddings = process.env.OPENROUTER_API_KEY || process.env.OPENAI_API_KEY;
     return res.json({
       ok: true,
       service: "virallens-api",
       database: "connected",
       ai,
-      embeddingsConfigured: Boolean(embeddings),
+      embeddingsConfigured: embeddingsEnabled(),
     });
   } catch {
     return res.status(503).json({ ok: false, service: "virallens-api", database: "unavailable" });

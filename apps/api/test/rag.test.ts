@@ -287,3 +287,21 @@ test('public demo and example are identical', async () => {
   )
   assert.equal(original, publicCopy)
 })
+
+test('free chat configuration disables embedding requests even with a configured key', async () => {
+  const { embedTexts, embeddingsEnabled } = await import('../src/services/embeddings.js')
+  const previousFlag = process.env.EMBEDDINGS_ENABLED
+  const previousKey = process.env.OPENROUTER_API_KEY
+  process.env.EMBEDDINGS_ENABLED = 'false'
+  process.env.OPENROUTER_API_KEY = 'mock'
+  try {
+    assert.equal(embeddingsEnabled(), false)
+    assert.equal(await embedTexts(['private test passage']), null)
+    assert.equal(await embedTexts(['test question'], 'query'), null)
+  } finally {
+    if (previousFlag === undefined) delete process.env.EMBEDDINGS_ENABLED
+    else process.env.EMBEDDINGS_ENABLED = previousFlag
+    if (previousKey === undefined) delete process.env.OPENROUTER_API_KEY
+    else process.env.OPENROUTER_API_KEY = previousKey
+  }
+})

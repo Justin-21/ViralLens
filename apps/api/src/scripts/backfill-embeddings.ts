@@ -1,11 +1,11 @@
 import { chunks, mongoClient, type StoredChunk } from "../db.js";
-import { getEmbeddingModel, embedTexts } from "../services/embeddings.js";
+import { getEmbeddingModel, embedTexts, embeddingsEnabled } from "../services/embeddings.js";
 
 const BATCH_SIZE = 64;
 
 async function backfill() {
-  if (!process.env.OPENROUTER_API_KEY && !process.env.OPENAI_API_KEY) {
-    throw new Error("Set OPENROUTER_API_KEY or OPENAI_API_KEY before backfilling passage embeddings.");
+  if (!embeddingsEnabled()) {
+    throw new Error("Enable EMBEDDINGS_ENABLED and configure an API key before backfilling passage embeddings.");
   }
   const cursor = chunks.find(
     { $or: [{ embedding: { $exists: false } }, { embeddingModel: { $ne: getEmbeddingModel() } }] },

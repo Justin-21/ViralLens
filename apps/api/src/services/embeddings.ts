@@ -8,6 +8,12 @@ type EmbeddingResponse = {
 
 export type EmbeddingTask = "document" | "query";
 
+/** Chat and embeddings are independently configured so free chat can run without paid embeddings. */
+export function embeddingsEnabled() {
+  return process.env.EMBEDDINGS_ENABLED?.trim().toLowerCase() !== "false" &&
+    Boolean(process.env.OPENROUTER_API_KEY || process.env.OPENAI_API_KEY);
+}
+
 export function getEmbeddingModel() {
   if (process.env.OPENROUTER_API_KEY) {
     return process.env.OPENROUTER_EMBEDDING_MODEL || EMBEDDING_MODEL;
@@ -17,6 +23,7 @@ export function getEmbeddingModel() {
 
 /** Returns null when no embedding provider is configured; callers can use lexical retrieval. */
 export async function embedTexts(texts: string[], task: EmbeddingTask = "document"): Promise<number[][] | null> {
+  if (!embeddingsEnabled()) return null;
   const openRouterKey = process.env.OPENROUTER_API_KEY;
   const openAiKey = process.env.OPENAI_API_KEY;
   const apiKey = openRouterKey || openAiKey;

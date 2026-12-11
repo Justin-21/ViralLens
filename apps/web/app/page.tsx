@@ -449,7 +449,7 @@ function App() {
   const promptIcons = [MessageCircle, Quote, Clock3]
   const scopeLabel = scopeRestricted ? selected.length ? `${selected.length} selected` : 'Choose documents' : 'All documents'
   const ready = documents.length > 0 && (!scopeRestricted || selected.length > 0)
-  const providerStatus = runtimeInfo?.ai ? 'AI configured' : runtimeInfo ? 'Local search' : 'Server status unknown'
+  const providerStatus = runtimeInfo?.ai ? runtimeInfo.embeddingsConfigured ? 'AI + vector search' : 'AI + keyword search' : runtimeInfo ? 'Local search' : 'Server status unknown'
   return (
     <main className="workspace-shell" onDragOver={e => {
       if (!e.dataTransfer.types.includes('Files')) return
@@ -478,7 +478,7 @@ function App() {
         <header className="topbar">
           <div className="topbar-title"><button className="icon-button mobile-menu" onClick={() => setNavOpen(true)} aria-label="Open navigation"><Menu size={22}/></button><span className="breadcrumb">{activeTab === 'chat' ? 'Chat' : 'Library'}</span></div>
           <div className="topbar-right">
-            <span className={`ai-status ${runtimeInfo?.ai ? 'ai-status-configured' : ''}`} title={runtimeInfo?.ai ? `${runtimeInfo.ai.provider} · ${runtimeInfo.ai.model}; uploaded text and relevant excerpts are sent to the configured provider.` : 'Local document search; no answer model configured.'}><span className="status-dot"/>{providerStatus}</span>
+            <span className={`ai-status ${runtimeInfo?.ai ? 'ai-status-configured' : ''}`} title={runtimeInfo?.ai ? `${runtimeInfo.ai.provider} · ${runtimeInfo.ai.model}; relevant excerpts are sent for answers. ${runtimeInfo.embeddingsConfigured ? 'Uploaded passages may also be sent for embeddings.' : 'Paid embeddings are disabled.'}` : 'Local document search; no answer model configured.'}><span className="status-dot"/>{providerStatus}</span>
             <button className="button secondary topbar-upload" onClick={() => fileInput.current?.click()} disabled={uploadBusy}><Plus size={17}/><span>{uploadBusy ? 'Uploading…' : 'Upload'}</span></button>
           </div>
         </header>

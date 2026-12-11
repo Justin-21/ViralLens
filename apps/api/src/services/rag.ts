@@ -2,7 +2,7 @@ import type {
   StoredChunk,
   StoredDocument,
 } from '../db.js'
-import { embedTexts, getEmbeddingModel } from './embeddings.js'
+import { embedTexts, getEmbeddingModel, embeddingsEnabled } from './embeddings.js'
 
 type Passage = StoredChunk & { document: StoredDocument }
 type RankedPassage = Passage & { score: number }
@@ -262,6 +262,7 @@ async function retrieveSemantically(
   question: string,
   passages: Passage[],
 ): Promise<Passage[]> {
+  if (!embeddingsEnabled()) return []
   const model = getEmbeddingModel()
   if (!passages.some(p => p.embedding && p.embeddingModel === model)) return []
   let queryVector: number[] | undefined
