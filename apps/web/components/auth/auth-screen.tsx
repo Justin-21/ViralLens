@@ -42,7 +42,7 @@ export function AuthScreen({
   return (
     <main className="auth-shell">
       <section className="auth-story">
-        <Brand light />
+        <Brand />
         <div className="auth-story-center">
           <DocumentArt variant="auth" />
           <span className="eyebrow">YOUR KNOWLEDGE, SIMPLIFIED</span>

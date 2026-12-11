@@ -101,11 +101,10 @@ export function LibraryPanel({
       </div>
       {visibleDocs.length ? (
         <div className="document-list">
-          {visibleDocs.map((document, index) => (
+          {visibleDocs.map((document) => (
             <DocumentRow
               key={document.id}
               document={document}
-              index={index}
               busy={uploadBusy}
               onAsk={onAsk}
               onReplace={onReplace}

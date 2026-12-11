@@ -1,0 +1,132 @@
+/* A small, original illustration: overlapping pages and a citation check. */
+.document-art {
+  position: relative;
+  isolation: isolate;
+  width: 246px;
+  height: 166px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto;
+}
+.art-orbit {
+  position: absolute;
+  border: 1px solid #e2ded6;
+  border-radius: 50%;
+  width: 218px;
+  height: 130px;
+  transform: rotate(-17deg);
+  z-index: -1;
+}
+.orbit-two {
+  width: 185px;
+  height: 159px;
+  transform: rotate(24deg);
+  opacity: 0.65;
+}
+.art-page {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 100px;
+  height: 129px;
+  border: 1px solid #bdb6a9;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 8px 17px #342c2112;
+  padding: 15px;
+}
+.art-back {
+  transform: translate(-30px, -2px) rotate(-15deg);
+  background: #ede8de;
+  padding-top: 26px;
+}
+.art-front {
+  transform: translate(21px, -5px) rotate(9deg);
+  background: #fff;
+  border-color: #d5cdbf;
+}
+.art-page-icon {
+  width: 33px;
+  height: 33px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+.art-line {
+  height: 5px;
+  border-radius: 8px;
+  width: 100%;
+  background: #e2ded6;
+}
+.art-line.short {
+  width: 61%;
+}
+.art-answer {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: #fff;
+  border-radius: 13px;
+  border: 1px solid #e2ded6;
+  padding: 9px 12px;
+  box-shadow: 0 7px 24px #342c2112;
+  transform: translate(45px, 49px) rotate(-4deg);
+}
+.art-answer-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: #695547;
+}
+.art-answer > div {
+  display: grid;
+  gap: 6px;
+}
+.art-answer > div span {
+  display: block;
+  height: 5px;
+  width: 45px;
+  background: #bdb6a9;
+  border-radius: 6px;
+}
+.art-answer > div span:last-child {
+  width: 28px;
+  background: #e2ded6;
+}
+.art-spark {
+  position: absolute;
+  color: #716c63;
+}
+.art-spark-left {
+  left: 21px;
+  top: 26px;
+  transform: rotate(-12deg);
+}
+.art-spark-right {
+  right: 27px;
+  top: 20px;
+  font-size: 24px;
+}
+.art-dot {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  background: #9b9388;
+  border-radius: 50%;
+}
+.dot-one {
+  left: 25px;
+  bottom: 32px;
+}
+.dot-two {
+  right: 21px;
+  bottom: 36px;
+}

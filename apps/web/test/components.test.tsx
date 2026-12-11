@@ -111,7 +111,6 @@ test('document row exposes replacement and deletion actions', () => {
   const html = renderToStaticMarkup(
     <DocumentRow
       document={document}
-      index={0}
       busy={false}
       onAsk={noop}
       onReplace={noop}

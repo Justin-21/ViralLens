@@ -1,0 +1,349 @@
+@media (max-width: 920px) {
+  .workspace-shell {
+    grid-template-columns: 218px minmax(0, 1fr);
+  }
+  .sidebar {
+    padding-inline: 8px;
+  }
+  .sidebar-brand {
+    padding-inline: 3px;
+  }
+  .topbar {
+    padding-inline: 22px;
+  }
+  .auth-shell {
+    grid-template-columns: 1fr 1fr;
+  }
+  .auth-story {
+    padding: 32px;
+  }
+  .auth-side {
+    padding-inline: 26px;
+  }
+  .indexed-tag {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .auth-shell {
+    display: block;
+    padding: 0;
+  }
+  .auth-story {
+    display: none;
+  }
+  .auth-mobile-brand {
+    display: block;
+    align-self: flex-start;
+    margin-bottom: 30px;
+  }
+  .auth-side {
+    min-height: 100dvh;
+    padding: 28px 25px 60px;
+    justify-content: flex-start;
+  }
+  .auth-form-wrap {
+    margin: auto 0;
+  }
+  .auth-footer {
+    bottom: 14px;
+  }
+  .workspace-shell {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    gap: 0;
+    background: var(--surface);
+  }
+  .main-area {
+    flex: 1;
+    border: 0;
+    border-radius: 0;
+  }
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(282px, 85vw);
+    z-index: 21;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition:
+      transform 0.2s,
+      visibility 0.2s;
+    box-shadow: 10px 0 30px #302a241a;
+    padding: 20px 15px;
+  }
+  .sidebar.sidebar-open {
+    transform: translateX(0);
+    visibility: visible;
+  }
+  .mobile-menu,
+  .mobile-close {
+    display: inline-grid;
+  }
+  .nav-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: #302a2466;
+    border: 0;
+    z-index: 20;
+  }
+  .topbar {
+    padding-inline: 12px;
+    height: 60px;
+  }
+  .topbar-title {
+    gap: 5px;
+  }
+  .topbar-right {
+    gap: 7px;
+  }
+  .ai-status {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+  .topbar-upload {
+    padding-inline: 9px;
+    min-height: 33px;
+  }
+  .welcome-block {
+    width: calc(100% - 32px);
+    padding: 20px 0 24px;
+  }
+  .welcome-block h1 {
+    letter-spacing: -1.3px;
+    font-size: clamp(29px, 7vw, 39px);
+  }
+  .welcome-block > p {
+    font-size: 14px;
+  }
+  .document-art {
+    transform: scale(0.9);
+    height: 145px;
+  }
+  .quick-prompts {
+    grid-template-columns: 1fr;
+    gap: 0;
+    margin-top: 22px;
+  }
+  .quick-prompts button {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 10px 4px;
+  }
+  .quick-prompts button > span:nth-child(2) {
+    flex: 1;
+  }
+  .prompt-arrow {
+    margin: 0 0 0 auto;
+    align-self: center;
+  }
+  .prompt-icon {
+    width: 32px;
+    height: 32px;
+    flex: none;
+  }
+  .conversation {
+    width: calc(100% - 30px);
+    padding: 20px 0 15px;
+  }
+  .message-row {
+    gap: 9px;
+    margin-bottom: 23px;
+  }
+  .message-avatar {
+    width: 31px;
+    height: 31px;
+    border-radius: 9px;
+  }
+  .message-avatar svg {
+    width: 17px;
+  }
+  .message-text {
+    font-size: 14px;
+  }
+  .message-row.user .message-body {
+    max-width: 86%;
+  }
+  .composer-wrap {
+    width: calc(100% - 26px);
+    padding: 5px 0 max(10px, env(safe-area-inset-bottom));
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .composer {
+    padding: 10px 11px;
+    border-radius: 15px;
+  }
+  .composer textarea {
+    font-size: 16px;
+    min-height: 48px;
+  }
+  .key-hint {
+    display: none;
+  }
+  .composer-caption {
+    font-size: 10px;
+    margin-top: 7px;
+  }
+  .scope-summary {
+    max-width: 45vw;
+  }
+  .library-page {
+    padding: 27px 17px;
+  }
+  .library-heading {
+    margin-bottom: 20px;
+    align-items: flex-end;
+  }
+  .library-heading .button {
+    font-size: 12px;
+    padding-inline: 10px;
+    min-height: 38px;
+    display: none;
+  }
+  .library-heading h1 {
+    margin: 7px 0;
+  }
+  .upload-zone {
+    gap: 10px;
+    padding: 14px;
+    margin-bottom: 25px;
+  }
+  .upload-icon {
+    width: 45px;
+    height: 45px;
+  }
+  .upload-zone b {
+    font-size: 14px;
+  }
+  .upload-zone small {
+    font-size: 11px;
+  }
+  .library-toolbar h2 {
+    font-size: 15px;
+  }
+  .search-box {
+    font-size: 12px;
+    padding: 7px;
+  }
+  .document-row {
+    padding: 10px;
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    gap: 9px 11px;
+  }
+  .doc-file-icon {
+    width: 41px;
+    height: 45px;
+  }
+  .doc-name b {
+    font-size: 13px;
+  }
+  .doc-name > span {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .doc-ask {
+    padding: 7px;
+    font-size: 12px;
+  }
+  .doc-ask svg {
+    width: 13px;
+  }
+  .delete-doc {
+    width: 28px;
+  }
+  .delete-doc svg {
+    width: 16px;
+  }
+  .welcome-block > .prompt-section-label {
+    margin-top: 22px;
+  }
+  .document-actions {
+    grid-column: 2;
+    justify-content: flex-end;
+  }
+  .document-actions .icon-button {
+    width: 34px;
+    height: 34px;
+  }
+  .document-actions .doc-ask {
+    margin-right: auto;
+  }
+}
+@media (max-width: 365px) {
+  .ai-status {
+    display: none;
+  }
+  .library-heading .button {
+    gap: 5px;
+  }
+  .library-heading .button svg {
+    width: 14px;
+  }
+  .doc-name > span {
+    line-height: 1.3;
+  }
+  .composer-caption {
+    font-size: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (max-width: 460px) {
+  .replace-doc {
+    width: 29px;
+  }
+  .replace-doc svg {
+    width: 16px;
+  }
+}
+@media (max-height: 740px) and (min-width: 721px) {
+  .welcome-block {
+    padding: 14px 0;
+  }
+  .welcome-block h1 {
+    font-size: clamp(30px, 3.5vw, 43px);
+  }
+  .welcome-block > .prompt-section-label {
+    margin-top: 18px;
+  }
+  .quick-prompts button {
+    min-height: 48px;
+    padding: 10px 4px;
+  }
+}
+
+/* Keep the document actions below the title when the library itself is narrow. */
+@media (min-width: 721px) and (max-width: 1000px) {
+  .document-row {
+    display: grid;
+    grid-template-columns: 49px minmax(0, 1fr);
+    gap: 10px 14px;
+  }
+  .document-actions {
+    grid-column: 2;
+  }
+  .document-actions .doc-ask {
+    margin-right: auto;
+  }
+  .indexed-tag {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) and (max-height: 700px) {
+  .welcome-block {
+    padding-block: 14px;
+  }
+}

@@ -4,7 +4,6 @@ import {
   LogOut,
   MessageSquareText,
   Plus,
-  ShieldCheck,
   X,
 } from 'lucide-react'
 import { Brand } from '@/components/shared/brand'
@@ -60,8 +59,9 @@ export function Sidebar({
           </button>
         </div>
         <button className="new-chat-button" onClick={onNewChat}>
-          <Plus size={19} /> New chat <span>+</span>
+          <Plus size={19} /> New chat
         </button>
+        <span className="sidebar-section-label">Workspace</span>
         <nav aria-label="Workspace" className="sidebar-nav">
           <button
             className={`nav-item ${activeTab === 'chat' ? 'nav-active' : ''}`}
@@ -109,13 +109,6 @@ export function Sidebar({
           )}
         </div>
         <div className="sidebar-bottom">
-          <div className="sidebar-tip">
-            <ShieldCheck size={18} />
-            <div>
-              <b>Grounded by design</b>
-              <span>Answers cite your files.</span>
-            </div>
-          </div>
           <div className="user-card">
             <div className="user-avatar">{initials(user.name)}</div>
             <span className="user-info">

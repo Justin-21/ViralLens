@@ -1,12 +1,12 @@
 import {
   ArrowRight,
+  BookOpen,
   Clock3,
   FileUp,
   MessageCircle,
   Quote,
   Sparkles,
 } from 'lucide-react'
-import { DocumentArt } from '@/components/shared/document-art'
 import { DEMO_PROMPTS, QUICK_PROMPTS } from '@/lib/workspace'
 
 type Props = {
@@ -35,34 +35,41 @@ export function ChatWelcome({
   const prompts = sampleInScope ? DEMO_PROMPTS : QUICK_PROMPTS
   return (
     <div className="welcome-block">
-      <DocumentArt />
+      <span className="welcome-mark" aria-hidden="true">
+        <BookOpen size={24} strokeWidth={1.5} />
+      </span>
       <h1>
-        {hasDocuments ? 'What are you curious about?' : 'Meet your documents.'}
+        {hasDocuments
+          ? 'What would you like to explore?'
+          : 'Your documents, understood.'}
       </h1>
       <p>
         {hasDocuments
-          ? 'Ask a question. Find the answer in your files.'
-          : 'Upload a file and discover the answers within.'}
+          ? 'Ask a question. Get an answer backed by your files.'
+          : 'Upload a file or try a sample to explore what’s inside.'}
       </p>
       {hasDocuments ? (
-        <div className="quick-prompts">
-          {prompts.map((question, index) => {
-            const Icon = promptIcons[index]!
-            return (
-              <button
-                key={question}
-                disabled={busy || uploadBusy || !ready}
-                onClick={() => onAsk(question)}
-              >
-                <span className={`prompt-icon prompt-tone-${index}`}>
-                  <Icon size={19} />
-                </span>
-                <span>{question}</span>
-                <ArrowRight className="prompt-arrow" size={16} />
-              </button>
-            )
-          })}
-        </div>
+        <>
+          <p className="prompt-section-label">Try asking</p>
+          <div className="quick-prompts">
+            {prompts.map((question, index) => {
+              const Icon = promptIcons[index]!
+              return (
+                <button
+                  key={question}
+                  disabled={busy || uploadBusy || !ready}
+                  onClick={() => onAsk(question)}
+                >
+                  <span className="prompt-icon">
+                    <Icon size={19} />
+                  </span>
+                  <span>{question}</span>
+                  <ArrowRight className="prompt-arrow" size={16} />
+                </button>
+              )
+            })}
+          </div>
+        </>
       ) : (
         <div className="first-upload">
           <button

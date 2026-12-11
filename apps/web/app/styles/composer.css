@@ -1,0 +1,170 @@
+/* Composer + scope */
+.composer-wrap {
+  width: min(100% - 48px, 780px);
+  flex: none;
+  padding: 8px 0 20px;
+  position: relative;
+  z-index: 3;
+}
+.composer-wrap .inline-error {
+  margin-bottom: 8px;
+}
+.composer {
+  position: relative;
+  border: 1px solid #dedad2;
+  border-radius: 14px;
+  padding: 12px 14px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+.composer:focus-within {
+  border-color: var(--accent-muted);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+.composer-scope {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  margin: 0 0 7px;
+}
+.scope-anchor {
+  position: relative;
+  flex: none;
+}
+.scope-button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 9px;
+  border: 1px solid #e2ded6;
+  background: var(--soft);
+  border-radius: 8px;
+  color: var(--muted);
+  font-weight: 550;
+  font-size: 12px;
+}
+.scope-button:hover:not(:disabled) {
+  background: #eeebe4;
+}
+.scope-summary {
+  color: #716c63;
+  font-size: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.scope-picker {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  width: min(340px, calc(100vw - 55px));
+  max-height: min(410px, 55dvh);
+  overflow-y: auto;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 9px;
+  box-shadow: 0 12px 45px #342c2120;
+  z-index: 10;
+}
+.scope-picker-heading {
+  padding: 0 4px 4px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--muted);
+}
+.scope-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 40px;
+  border: 0;
+  background: white;
+  border-radius: 8px;
+  padding: 8px;
+  text-align: left;
+  color: var(--ink);
+  font-size: 13px;
+}
+.scope-option span {
+  overflow-wrap: anywhere;
+  flex: 1;
+  min-width: 0;
+}
+.scope-option:hover,
+.scope-option[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.scope-done {
+  min-height: 36px;
+  width: 100%;
+  margin-top: 8px;
+  font-size: 12px;
+}
+.composer textarea {
+  display: block;
+  width: 100%;
+  min-height: 53px;
+  max-height: 150px;
+  resize: vertical;
+  border: 0;
+  background: transparent;
+  outline: 0;
+  padding: 5px 2px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.composer textarea:focus-visible {
+  outline: none;
+}
+.composer textarea::placeholder {
+  color: var(--muted);
+}
+.composer-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.composer-upload {
+  background: transparent;
+}
+.composer-send-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.key-hint {
+  font-size: 11px;
+  color: #716c63;
+}
+.send-button {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  color: white;
+  background: var(--accent);
+  border-radius: 9px;
+}
+.send-button:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+.send-button:disabled {
+  background: #eeebe4;
+  color: #716c63;
+  opacity: 1;
+}
+.composer-caption {
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.4;
+  margin: 10px 6px 0;
+  color: var(--muted);
+}
