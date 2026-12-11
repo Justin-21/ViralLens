@@ -149,6 +149,7 @@ function differsByOneCharacter(left: string, right: string) {
 
 function makeQueryCorrector(passages: Passage[]) {
   const vocabulary = new Set(passages.flatMap((passage) => terms(passage.content)))
+  const normalizedVocabulary = new Set([...vocabulary].map(stem))
   const vocabularyByLength = new Map<number, string[]>()
   for (const word of vocabulary) {
     const words = vocabularyByLength.get(word.length) || []
@@ -157,7 +158,7 @@ function makeQueryCorrector(passages: Passage[]) {
   }
 
   return (term: string) => {
-      if (term.length < 6 || vocabulary.has(term)) return term
+      if (term.length < 6 || vocabulary.has(term) || normalizedVocabulary.has(stem(term))) return term
       const candidates = [-1, 0, 1]
         .flatMap((offset) => vocabularyByLength.get(term.length + offset) || [])
         .filter((candidate) => differsByOneCharacter(term, candidate))
@@ -167,6 +168,9 @@ function makeQueryCorrector(passages: Passage[]) {
 
 // Normalize common inflections without substituting unrelated concepts.
 function stem(word: string) {
+  // Authorization and quantity questions often phrase an explicit allowance
+  // as "allowed"; normalize that word family without dropping the constraint.
+  if (/^allow(?:s|ed|ing|ance|ances)?$/.test(word)) return 'allow'
   return word.length > 4 ? word.replace(/(?:ing|ed|s)$/, '') : word
 }
 
@@ -241,7 +245,16 @@ function localFact(question: string, content: string): string | undefined {
       (temporal ? /\b(?:\d{1,2}:\d{2}|every (?:night|day|week|month)|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december)\b/i.test(sentence)
         : /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty)\b/i.test(sentence))
   })
-  return supported.length === 1 ? supported[0] : undefined
+  if (supported.length !== 1) return
+  const sentence = supported[0]!
+  // PDF text extraction can flatten page headings onto the first sentence.
+  // Trim only a preceding heading if the remaining complete sentence retains
+  // all anchors and the supported numeric allowance.
+  if (quantity && anchors.includes('allow')) {
+    const formal = /\bThe\s+[^.!?]*?\ballowance\b[^.!?]*[.!?]?$/i.exec(sentence)?.[0]
+    if (formal && anchors.every(w => terms(formal).map(stem).includes(w))) return formal
+  }
+  return sentence
 }
 
 // Stored vectors are already owner/document scoped by the route. Exact cosine
@@ -439,6 +452,7 @@ export async function answerFromDocuments(
       continue
     }
     if (value === 'NO_SUPPORT') {
+      if (local) return fallback('citations_unverified')
       if (!attempt && results.length > candidates.length) { expand = true; continue }
       return local ? fallback('citations_unverified') : noSupport()
     }
@@ -451,6 +465,7 @@ export async function answerFromDocuments(
       const evidence = passage.content.replace(/\s+/g, ' ')
       if (!evidence.includes(excerpt.replace(/\s+/g, ' '))) return null
       const knownEvidence = local && local.passage._id.equals(passage._id) && local.excerpt.replace(/\s+/g, ' ').includes(excerpt.replace(/\s+/g, ' '))
+      if (/^how (?:many|much|long)\b/i.test(question) && local && !knownEvidence) return null
       if (terms(normalized).length === 1 && !knownEvidence && !terms(excerpt).map(stem).includes(stem(normalized))) return null
       // Numeric questions must have a value and a relevant quantity cue, not a table row number.
       if (/\b(?:price|cost|salary)\b/i.test(question) && !/\b(?:price|cost|salary|fee|charge|pay|amount)\b/i.test(excerpt)) return null
