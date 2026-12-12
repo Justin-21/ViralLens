@@ -5,6 +5,7 @@ import { unlink } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import { chunks, documents, ObjectId, sessions, users, type UserRecord } from "../db.js";
+import { listDocuments } from "../services/document-library.js";
 import { uploadDir } from "../config.js";
 import { asAuthRequest, auth } from "../middleware/auth.js";
 
@@ -70,7 +71,7 @@ router.post("/register", async (req, res, next) => {
   };
   try {
     await users.insertOne(user);
-    return res.status(201).json(await createSession(user));
+    return res.status(201).json({ ...await createSession(user), documents: [] });
   } catch (error) {
     if (isDuplicateKeyError(error)) {
       await users.deleteOne({ _id: user._id }).catch(() => undefined);
@@ -92,7 +93,8 @@ router.post("/login", async (req, res, next) => {
     if (!user || user.status !== "active" || !validPassword) {
       return res.status(401).json({ error: "That email and password do not match." });
     }
-    return res.json(await createSession(user));
+    const library = await listDocuments(user._id);
+    return res.json({ ...await createSession(user), documents: library });
   } catch (error) {
     return next(error);
   }

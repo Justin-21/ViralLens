@@ -6,6 +6,7 @@ import path from "node:path";
 import { chunks, documents, ObjectId, users, type StoredChunk, type StoredDocument } from "../db.js";
 import { uploadDir } from "../config.js";
 import { asAuthRequest, auth } from "../middleware/auth.js";
+import { documentDto, listDocuments } from "../services/document-library.js";
 import { extractDocument } from "../services/document-ingestion.js";
 import { embedTexts, getEmbeddingModel } from "../services/embeddings.js";
 import { normalizeDocumentName, revisionCondition } from "../services/document-revisions.js";
@@ -23,20 +24,6 @@ const upload = multer({
   },
 });
 
-function documentDto(document: StoredDocument) {
-  return {
-    id: document._id.toHexString(),
-    name: document.name,
-    mime_type: document.mimeType,
-    size: document.size,
-    page_count: document.pageCount,
-    chunk_count: document.chunkCount,
-    created_at: document.createdAt.toISOString(),
-    updated_at: document.updatedAt?.toISOString(),
-    revision: document.revision,
-  };
-}
-
 function parseObjectId(value: string) {
   return ObjectId.isValid(value) && new ObjectId(value).toHexString() === value.toLowerCase()
     ? new ObjectId(value)
@@ -46,8 +33,7 @@ function parseObjectId(value: string) {
 router.get("/", auth, async (req, res, next) => {
   try {
     const { userId } = asAuthRequest(req).auth;
-    const list = await documents.find({ userId }).sort({ createdAt: -1 }).toArray();
-    return res.json({ documents: list.map(documentDto) });
+    return res.json({ documents: await listDocuments(userId) });
   } catch (error) {
     return next(error);
   }

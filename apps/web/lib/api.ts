@@ -16,6 +16,14 @@ export type DocumentItem = {
   updated_at?: string
   revision?: string
 }
+export type SignInResult = {
+  token: string
+  user: User
+  documents?: DocumentItem[]
+}
+
+export const SESSION_REQUEST_TIMEOUT_MS = 45_000
+
 export type Source = {
   id: string
   documentId: string
@@ -44,7 +52,7 @@ export async function api<T>(
   if (token) headers.set('Authorization', `Bearer ${token}`)
   if (options.body && !(options.body instanceof FormData))
     headers.set('Content-Type', 'application/json')
-  const response = await fetch(`${API}${endpoint}`, { ...options, headers })
+  const response = await fetch(`${API}${endpoint}`, { cache: 'no-store', ...options, headers })
   const data = await response.json().catch(() => null)
   if (!response.ok)
     throw new ApiError(typeof data?.error === 'string' ? data.error : `Request failed (${response.status})`, response.status)

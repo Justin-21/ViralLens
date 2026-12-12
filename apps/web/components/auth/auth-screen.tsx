@@ -1,14 +1,14 @@
 'use client'
 import { useState, type FormEvent } from 'react'
 import { ArrowRight, Eye, EyeOff, ShieldCheck, Sparkles } from 'lucide-react'
-import { api, type User } from '@/lib/api'
+import { api, SESSION_REQUEST_TIMEOUT_MS, type SignInResult } from '@/lib/api'
 import { Brand } from '@/components/shared/brand'
 import { DocumentArt } from '@/components/shared/document-art'
 
 export function AuthScreen({
   onLogin,
 }: {
-  onLogin: (token: string, user: User) => void
+  onLogin: (result: SignInResult) => void
 }) {
   const [mode, setMode] = useState<'signup' | 'login'>('signup')
   const [name, setName] = useState('')
@@ -22,19 +22,26 @@ export function AuthScreen({
     setBusy(true)
     setError('')
     try {
-      const result = await api<{ token: string; user: User }>(
+      const result = await api<SignInResult>(
         `/api/auth/${mode === 'signup' ? 'register' : 'login'}`,
         undefined,
         {
           method: 'POST',
+          signal: AbortSignal.timeout(SESSION_REQUEST_TIMEOUT_MS),
           body: JSON.stringify(
             mode === 'signup' ? { name, email, password } : { email, password },
           ),
         },
       )
-      onLogin(result.token, result.user)
+      onLogin(result)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Please try again.')
+      setError(
+        err instanceof Error && err.name === 'TimeoutError'
+          ? 'Sign-in timed out. Please try again.'
+          : err instanceof Error
+            ? err.message
+            : 'Please try again.',
+      )
     } finally {
       setBusy(false)
     }

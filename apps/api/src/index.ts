@@ -24,6 +24,10 @@ const allowedOrigins = (process.env.WEB_ORIGIN || "http://localhost:3000")
 app.disable("x-powered-by");
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 app.use(cors({ origin: allowedOrigins, credentials: false }));
+app.use("/api", (_req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
 app.use(express.json({ limit: "32kb" }));
 app.use(
   "/api/auth",

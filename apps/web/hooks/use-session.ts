@@ -1,7 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api, ApiError, type DocumentItem, type User } from '@/lib/api'
+import {
+  api,
+  ApiError,
+  SESSION_REQUEST_TIMEOUT_MS,
+  type DocumentItem,
+  type SignInResult,
+  type User,
+} from '@/lib/api'
 import { SESSION_KEY, type RuntimeInfo } from '@/lib/workspace'
 
 export function useSession() {
@@ -24,79 +31,82 @@ export function useSession() {
     setLoading(false)
   }, [])
 
+  const loadSession = useCallback(
+    async (saved: string, knownUser?: User) => {
+      const request = ++epoch.current
+      const isCurrent = () =>
+        request === epoch.current && localStorage.getItem(SESSION_KEY) === saved
+      const options = {
+        signal: AbortSignal.timeout(SESSION_REQUEST_TIMEOUT_MS),
+      }
+      setLoading(true)
+      setSessionError('')
+      try {
+        const [profile, library] = await Promise.all([
+          knownUser
+            ? { user: knownUser }
+            : api<{ user: User }>('/api/auth/me', saved, options),
+          api<{ documents: DocumentItem[] }>('/api/documents', saved, options),
+        ])
+        if (!isCurrent()) return
+        setToken(saved)
+        setUser(profile.user)
+        setDocuments(library.documents)
+      } catch (err) {
+        if (!isCurrent()) return
+        if (
+          err instanceof ApiError &&
+          (err.status === 401 || err.status === 403)
+        )
+          clearSession()
+        else
+          setSessionError('Could not load your library. Retry the connection.')
+      } finally {
+        if (request === epoch.current) setLoading(false)
+      }
+    },
+    [clearSession],
+  )
+
   const restoreSession = useCallback(async () => {
-    const request = ++epoch.current
-    setLoading(true)
-    setSessionError('')
-    void api<RuntimeInfo>('/api/health')
+    const healthRequest = ++healthEpoch.current
+    void api<RuntimeInfo>('/api/health', undefined, {
+      signal: AbortSignal.timeout(SESSION_REQUEST_TIMEOUT_MS),
+    })
       .then((info) => {
-        if (request === epoch.current) setRuntimeInfo(info)
+        if (healthRequest === healthEpoch.current) setRuntimeInfo(info)
       })
       .catch(() => {
-        if (request === epoch.current) setRuntimeInfo(null)
+        if (healthRequest === healthEpoch.current) setRuntimeInfo(null)
       })
+
     const saved = localStorage.getItem(SESSION_KEY)
-    if (!saved) {
-      setLoading(false)
-      return
-    }
-    try {
-      const profile = await api<{ user: User }>('/api/auth/me', saved)
-      const library = await api<{ documents: DocumentItem[] }>(
-        '/api/documents',
-        saved,
-      )
-      if (
-        request !== epoch.current ||
-        localStorage.getItem(SESSION_KEY) !== saved
-      )
-        return
-      setToken(saved)
-      setUser(profile.user)
-      setDocuments(library.documents)
-    } catch (err) {
-      if (request !== epoch.current) return
-      if (err instanceof ApiError && (err.status === 401 || err.status === 403))
-        clearSession()
-      else
-        setSessionError(
-          'The server is waking up or temporarily unavailable. Retry to restore your session.',
-        )
-    } finally {
-      if (request === epoch.current) setLoading(false)
-    }
-  }, [clearSession])
+    if (saved) await loadSession(saved)
+    else clearSession()
+  }, [clearSession, loadSession])
 
   useEffect(() => {
     void restoreSession()
     return () => {
       epoch.current++
+      healthEpoch.current++
     }
   }, [restoreSession])
 
-  function acceptLogin(value: string, nextUser: User) {
-    const request = ++epoch.current
-    localStorage.setItem(SESSION_KEY, value)
-    setToken(value)
-    setUser(nextUser)
-    setDocuments([])
+  function acceptLogin(result: SignInResult) {
+    localStorage.setItem(SESSION_KEY, result.token)
+    if (result.documents === undefined) {
+      // Support older API deployments that return only the user and token.
+      void loadSession(result.token, result.user)
+      return
+    }
+
+    epoch.current++
+    setToken(result.token)
+    setUser(result.user)
+    setDocuments(result.documents)
     setSessionError('')
-    setLoading(true)
-    void api<{ documents: DocumentItem[] }>('/api/documents', value)
-      .then((r) => {
-        if (
-          request === epoch.current &&
-          localStorage.getItem(SESSION_KEY) === value
-        )
-          setDocuments(r.documents)
-      })
-      .catch(() => {
-        if (
-          request === epoch.current &&
-          localStorage.getItem(SESSION_KEY) === value
-        )
-          setSessionError('Could not load your library. Retry the connection.')
-      })
+    setLoading(false)
   }
 
   function logout() {
