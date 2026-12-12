@@ -148,7 +148,7 @@
   }
   .conversation {
     width: calc(100% - 30px);
-    padding: 20px 0 15px;
+    padding-top: 20px;
   }
   .message-row {
     gap: 9px;

@@ -19,7 +19,7 @@ export function Conversation({
   const [citation, setCitation] = useState<ActiveCitation>(null)
   const endRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth' })
+    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [messages, busy])
 
   function toggleCitation(messageIndex: number, sourceId: string) {
@@ -71,7 +71,7 @@ export function Conversation({
           </div>
         </article>
       )}
-      <div ref={endRef} />
+      <div ref={endRef} className="conversation-end" aria-hidden="true" />
     </div>
   )
 }

@@ -116,7 +116,11 @@
 .conversation {
   width: min(100% - 48px, 780px);
   margin: 0 auto;
-  padding: 34px 0 20px;
+  padding-top: 34px;
+}
+.conversation-end {
+  /* Keep the bottom gap inside the target used by auto-scroll. */
+  height: 24px;
 }
 .message-row {
   display: flex;
